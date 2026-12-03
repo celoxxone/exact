@@ -333,7 +333,8 @@ fn an_image_source_that_is_neither_a_symbol_nor_a_file_is_named_with_its_repair(
     );
     // A role, an Apple name, a file, a URL, a computed source: all drawn.
     let fine = "component App\n  state s = \"x\"\n  view\n    column\n      image \"symbol:heart\"\n      image \"symbol:sf/heart.text.square\"\n      image \"logo.png\"\n      image \"/img/logo\"\n      image \"https://example.com/a\"\n      image s\n";
-    assert_eq!(warned(fine), []);
+    let drawn = warned(fine);
+    assert!(!drawn.iter().any(|(id, _)| id == IMAGE), "{drawn:?}");
 }
 
 const ROOT: &str = "lower-replace-root";

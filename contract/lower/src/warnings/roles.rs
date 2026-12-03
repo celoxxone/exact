@@ -1,11 +1,13 @@
 //! What a button or a role promises a person and VoiceOver, and the
 //! element does not keep (LLP 1116.004 D4): a button with nothing to say,
-//! a button in a button, and a dialog's role on a box; and a heading's
-//! level with no heading (LLP 1115.000 D12.5).
+//! a button in a button, and a dialog's role on a box; a heading's
+//! level with no heading (LLP 1115.000 D12.5); and a picture with no
+//! text alternative.
 
 use super::{computed, has, literal, BOXES};
 use crate::LowerError;
-use contract_syntax::{Attr, Expr, Node, Span};
+use contract_syntax::{Attr, Expr, Node, Span, TemplatePart};
+use std::collections::BTreeSet;
 
 /// Whether an element names itself: a written `aria-label` or
 /// `aria-labelledby` that is not the empty string.
@@ -17,6 +19,20 @@ fn named(attrs: &[Attr]) -> bool {
             .find(|a| a.name == *name)
             .is_some_and(|a| !matches!(&a.value, Expr::Str(v, _) if v.trim().is_empty()))
     })
+}
+
+/// Whether an element is hidden from assistive technology: an
+/// `aria-hidden` that is not `false` (a computed one counts as hidden).
+fn hidden(attrs: &[Attr]) -> bool {
+    attrs
+        .iter()
+        .rev()
+        .find(|a| a.name == "aria-hidden")
+        .is_some_and(|a| match &a.value {
+            Expr::Bool(b, _) => *b,
+            Expr::Str(v, _) => v != "false",
+            _ => true,
+        })
 }
 
 /// What a button's content gives it to say.
@@ -99,16 +115,7 @@ pub(super) fn button(
 /// "button". A text of any expression, a symbol image with a name, and a
 /// button hidden from assistive technology are not named.
 fn unlabelled_button(attrs: &[Attr], children: &[Node], span: Span) -> Option<LowerError> {
-    let hidden = attrs
-        .iter()
-        .rev()
-        .find(|a| a.name == "aria-hidden")
-        .is_some_and(|a| match &a.value {
-            Expr::Bool(b, _) => *b,
-            Expr::Str(v, _) => v != "false",
-            _ => true,
-        });
-    if named(attrs) || hidden {
+    if named(attrs) || hidden(attrs) {
         return None;
     }
     let message = match says(children, false) {
@@ -204,4 +211,88 @@ pub(super) fn level_without_heading(tag: &str, attrs: &[Attr], span: Span) -> Op
         ),
         span,
     })
+}
+
+/// Whether an `image` source is a picture: a file, or a value (an avatar, a
+/// cover). A `symbol:` is not: VoiceOver reads its name, and a symbol in a
+/// button is `lower-button-unlabelled`'s. Nor is a bare word, which draws
+/// nothing (`lower-image-source`). A conditional or a call is the benefit
+/// of the doubt.
+fn picture(source: &Expr) -> bool {
+    match source {
+        Expr::Str(s, _) => !s.starts_with("symbol:") && !super::miswiring::bare_word(s),
+        Expr::Template(parts, _) => match parts.first() {
+            Some(TemplatePart::Text(t)) => !t.starts_with("symbol:"),
+            _ => true,
+        },
+        Expr::Ident(..) | Expr::Member(..) => true,
+        _ => false,
+    }
+}
+
+/// `lower-image-unnamed`: a picture `image` with no `alt`, outside any
+/// button, link or element that names it (WCAG 2.2 SC 1.1.1). A blind
+/// person is told nothing of what it shows; a web screen reader may read
+/// its file name instead. `alt=""` or `aria-hidden=true` says it is
+/// decoration, and is left alone. A component used twice is one warning.
+pub(super) fn unnamed_images(nodes: &[Node], out: &mut Vec<LowerError>) {
+    let mut seen = BTreeSet::new();
+    unnamed_images_in(nodes, &mut seen, out);
+}
+
+fn unnamed_images_in(
+    nodes: &[Node],
+    seen: &mut BTreeSet<(u32, u32, u32, u32)>,
+    out: &mut Vec<LowerError>,
+) {
+    for node in nodes {
+        match node {
+            Node::Element {
+                tag,
+                positional,
+                attrs,
+                children,
+                span,
+                ..
+            } => {
+                // What names this element names its pictures too, or hides them.
+                let covers = matches!(tag.as_str(), "button" | "a")
+                    || named(attrs)
+                    || hidden(attrs)
+                    || matches!(
+                        literal(attrs, "role"),
+                        Some("img" | "presentation" | "none")
+                    );
+                if covers {
+                    continue;
+                }
+                let key = (span.source_id, span.line, span.col, span.end_col);
+                if tag == "image"
+                    && !has(attrs, "alt")
+                    && positional.first().is_some_and(picture)
+                    && seen.insert(key)
+                {
+                    out.push(LowerError {
+                        id: "lower-image-unnamed",
+                        message: "this `image` has no `alt`, so a blind person using VoiceOver, TalkBack or a web screen reader is told nothing of what it shows (a web screen reader may read its file name). Say what it shows: `alt=\"Ada's avatar\"`, or `alt=\"\"` when it is decoration that the text beside it already says (WCAG 2.2 SC 1.1.1)".into(),
+                        span: *span,
+                    });
+                }
+                unnamed_images_in(children, seen, out);
+            }
+            Node::When {
+                then, otherwise, ..
+            } => {
+                unnamed_images_in(then, seen, out);
+                unnamed_images_in(otherwise, seen, out);
+            }
+            Node::Each { body, .. } => unnamed_images_in(body, seen, out),
+            Node::Match { some, none, .. } => {
+                unnamed_images_in(&some.1, seen, out);
+                unnamed_images_in(none, seen, out);
+            }
+            Node::Use { children, .. } => unnamed_images_in(children, seen, out),
+            Node::Children { .. } => {}
+        }
+    }
 }
