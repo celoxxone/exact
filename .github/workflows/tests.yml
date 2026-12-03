@@ -16,6 +16,10 @@ concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Nothing here writes to the repository.
+permissions:
+  contents: read
+
 env:
   CARGO_INCREMENTAL: "0"
 
@@ -29,7 +33,7 @@ jobs:
       # are the part of that build the tests can do without.
       CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Free disk space
         # Toolchains the image ships and this job never uses.
@@ -48,11 +52,11 @@ jobs:
       - name: Rust (rust-toolchain.toml)
         run: rustup show active-toolchain || rustup toolchain install
 
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.4.2
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           # A run with a failing test still leaves what it compiled for the next one.
           cache-on-failure: true
@@ -73,7 +77,7 @@ jobs:
           CARGO_TERM_COLOR: always
         run: cargo test --tests --no-fail-fast
 
-      - uses: browser-actions/setup-chrome@v1
+      - uses: browser-actions/setup-chrome@c785b87e244131f27c9f19c1a33e2ead956ab7ce # v1
         id: chrome
         if: ${{ !cancelled() }}
 
@@ -99,16 +103,16 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 150
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Rust (rust-toolchain.toml)
         run: rustup show active-toolchain || rustup toolchain install
 
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.4.2
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           cache-on-failure: true
 

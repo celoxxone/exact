@@ -1042,7 +1042,7 @@
   var FETCH_FAILURE = { Network: "offline", Timeout: "timeout", Refused: "refused" };
   function failureCode(e) {
     if (!e || typeof e !== "object") return "error";
-    if (e.name === "FetchError") return FETCH_FAILURE[e.kind] || "error";
+    if (e.name === "FetchError") return Object.prototype.hasOwnProperty.call(FETCH_FAILURE, e.kind) ? FETCH_FAILURE[e.kind] : "error";
     return e.kind === "Unavailable" && typeof e.code === "string" ? "storage" : "error";
   }
   function fail(e) {
@@ -1174,7 +1174,7 @@
   // waiting on (0: its storage; 0 and `waiting`: another answer's work). `__exact_fulfill(ticket, outcomeJson)` resolves that
   // fetch; drain and settle again. `__exact_settle(id, "final")` refuses an answer still waiting on nothing of its own.
   // A handler a module calls back (LLP 1133.016 D9): the `tools` export's, its value as JSON text.
-  function tool(name, args) { var f = global.exact.tools && global.exact.tools[name], text = function (v) { return JSON.stringify(v === undefined ? null : v); }, e, r;
+  function tool(name, args) { var f = global.exact.tools && Object.prototype.hasOwnProperty.call(global.exact.tools, name) ? global.exact.tools[name] : undefined, text = function (v) { return JSON.stringify(v === undefined ? null : v); }, e, r;
     if (typeof f !== "function") { e = new Error("the data module's `tools` has no `" + name + "`"); e.kind = "UnknownSource"; throw e; } r = f(args, store, storage); return r && typeof r.then === "function" ? r.then(text) : text(r); }
   global.__exact_call = function (source, argsJson, mutation) {
     initializing = false;
