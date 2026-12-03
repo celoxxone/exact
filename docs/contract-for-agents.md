@@ -129,7 +129,7 @@ is only a root; add a navigation root holding
 a separately keyed screen whose first child is the header, or give the header
 `appearance="none"` to keep it drawn as written on iOS), a content heading that says the bar's title
 again (`lower-title-twice`), a tab bar of one tab (`lower-single-tab`), a
-`button` with no words and no `aria-label` (`lower-button-unlabelled`), a dialog's
+`button` with no words and no `aria-label` (`lower-button-unlabelled`), a picture `image` (a file or a value) with no `alt` outside a named button, link or element, which a blind person is told nothing of (`lower-image-unnamed`; `alt=""` marks decoration), a dialog's
 role on a box (`lower-dialog-role`), an `aria-level` with no `role="heading"`
 (`lower-level-without-heading`), a content-box `width="100%"` with padding, wider than
 its parent by the padding (`lower-width-padding`), a box whose fixed width ceiling cannot grow

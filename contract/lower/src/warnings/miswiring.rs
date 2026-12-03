@@ -409,7 +409,7 @@ pub(super) fn navigation_split(
 }
 
 /// A source with nothing in it that a path or a symbol has: no `/`, `.`, `:` or `?`.
-fn bare_word(source: &str) -> bool {
+pub(super) fn bare_word(source: &str) -> bool {
     let mut chars = source.chars();
     chars.next().is_some_and(|c| c.is_ascii_lowercase())
         && !source.ends_with(['-', '_'])
