@@ -1,8 +1,7 @@
-//! Lowering's warnings (@ref LLP 1116 D6): what compiles and runs but is
-//! not what the author meant, where a host would drop it without a word.
-//! Beside the refusals (`lint.rs`, [`crate::lower_all`]), never instead of
-//! them: a warning fails no build and no test, and names its repair as a
-//! refusal does.
+//! Lowering's warnings (@ref LLP 1116 D6): what compiles and runs but is not what the author
+//! meant, where a host would drop it without a word. Beside the refusals (`lint.rs`,
+//! [`crate::lower_all`]), never instead of them: a warning fails no build and no test, and
+//! names its repair as a refusal does.
 //!
 //! Each is read from the checked file's expanded root, as lowering reads it, and gives what
 //! it cannot see the benefit of the doubt, as `routes.rs`'s `check_scroll` does: an `if`,
@@ -72,6 +71,7 @@ pub(crate) fn with_text_styles(checked: &Checked<'_>, lowered: &TextStyles) -> V
     // Track the navigation root (the outermost `navigationKey`) and its `navigationBack`.
     crate::menu_rows::notes(&root.view, &mut out);
     crate::symbols::tints(&root.view, checked.file, lowered, &mut out);
+    roles::unnamed_images(&root.view, &mut out);
     let mut stack: Vec<(&Node, bool, Option<&str>)> =
         root.view.iter().rev().map(|n| (n, false, None)).collect();
     let (mut seen, mut platform) = (BTreeSet::new(), Vec::new());

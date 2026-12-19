@@ -90,6 +90,7 @@ mod history_swipe;
 mod icon_forms;
 mod icon_path_readers;
 mod inference_order;
+mod image_names;
 mod inline_image;
 mod insets;
 mod instance;
